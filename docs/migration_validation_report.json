@@ -1,0 +1,134 @@
+{
+  "generated_at_utc": "2026-12-12T16:20:12.386547+00:00",
+  "git_head_sha": "bf0cead4c09e4f2951482d63dff2ac837b1a1bad",
+  "era5_validation_mode": "representative_multi_season",
+  "era5_seasons_tested": [
+    1980,
+    1998,
+    2004,
+    2024
+  ],
+  "tolerances": {
+    "FLOAT_ATOL_STRICT": {
+      "value": 1e-12,
+      "justification": "Exact algebraic / IEEE-754 float64 identity"
+    },
+    "FLOAT_ATOL_METPY": {
+      "value": 1e-06,
+      "justification": "NetCDF / MetPy geospatial_laplacian & Gaussian filter parity"
+    },
+    "FLOAT_ATOL_STATS": {
+      "value": 1e-09,
+      "justification": "Mann-Kendall, Theil-Sen, Spearman rank statistics"
+    },
+    "FLOAT32_DIST": {
+      "rtol": 1e-06,
+      "atol_km": 0.001,
+      "justification": "ERA5 coordinates are float32 (~1e-7 rel precision); src.geo.haversine_km computes in float64 (<1 m over 1000 km)"
+    }
+  },
+  "pytest_runs": {
+    "lightweight_ci": {
+      "command": "pytest -q -m 'not local_data'",
+      "exit_code": 0,
+      "status": "PASSED",
+      "summary": "8 passed, 12 deselected in 1.22s"
+    },
+    "local_migration": {
+      "command": "pytest -q -m 'local_data'",
+      "exit_code": 0,
+      "status": "PASSED",
+      "summary": "12 passed, 8 deselected, 715 warnings in 9.83s"
+    }
+  },
+  "immutability_check": {
+    "files_verified": 14,
+    "mutated_files": [],
+    "passed": true,
+    "sha256_checksums": {
+      "notebooks_legacy/01_slice_era5.ipynb": "674283a38d23b9c8504256ddedc88f9f3bd0592a37f95589887f1095e81decec",
+      "notebooks_legacy/02_detect_cyprus_lows.ipynb": "2601cb97f1d9a76dc4d1bfbc4f1386a90a65a7170a2503b1bfd8c2c6bd9f65f4",
+      "notebooks_legacy/03_low_filtering_validation.ipynb": "a98f784919038818324c748a4b568b5081a3329e50a3bc248df26bdd4e9dd820",
+      "notebooks_legacy/04_link_pv_maxima.ipynb": "902b2b2ad163b8e5f54dba154f31557671a80022e2f1a270952e603316a521b7",
+      "notebooks_legacy/05_build_low_event_series.ipynb": "944e3715c957c72509f4fe6b7bd2134b89ba81723051307a00eb8607713896e7",
+      "notebooks_legacy/06_pvi_formula_development.ipynb": "5d020eeb478a298f31bba255cfeb48b782d4a4d1a7104eb2d596cd8328db8300",
+      "notebooks_legacy/07_unlinked_pv_comparison.ipynb": "4140c2b9f8077b28f5211ae9b760b1040d84a99e509b637e98a1a6126f622128",
+      "notebooks_legacy/08_rain_trends_sen.ipynb": "94fa3e14f4166de539d740f5fe21ff538028931f142de9f910ecc42d00c3ef40",
+      "DATA_DIR/Rain/rain.pkl": "889b9ef0e99ccc13731d5b53bae18926b15c92b4871204e39e475531a97638f8",
+      "DATA_DIR/processed/lows_pipeline/1/Centers_Cyprus_DJF_1980-2024_vor.pkl": "d768091b9af2ec60bf78e2a70995aea77014b93b1dea822c17d899a6340abc96",
+      "DATA_DIR/processed/lows_pipeline/1/Lows_Cyprus_DJF_1980-2024.pkl": "be5275dcd1b1f5f886398becbd8b56fd80231ad46d28b5ab280ad23f5ff8e005",
+      "DATA_DIR/processed/lows_pipeline/2/sLows+PV>=0To2024.pkl": "1ccfb8b9408bf7fa2590e6bac3fc551c43835b43080377263ced99f25b9bc90b",
+      "DATA_DIR/processed/lows_pipeline/3/s0F1979-2024.pkl": "72f75c1b387a08ffed5081ea54104a04ce331b56afebf2b03cb4346c58267ddc",
+      "DATA_DIR/processed/unlinked_pv_maxpv_comparison/UnlinkedPV_maxpv_v4_regional_and_focused_percentile_boxes_DJF_1980-2024_regional_vs_characterized_maxima.pkl": "8dc10f02a319fed61569cd81e0ef3eacf1433aa3d4ff81913cd157e69d8e5937"
+    }
+  },
+  "quantitative_evidence": {
+    "NB02": {
+      "coverage": "partial_period_era5_vorticity + full_45y_filtering_grouping",
+      "era5_seasons_tested": [
+        1980,
+        1998,
+        2004,
+        2024
+      ],
+      "vorticity_rows_compared": 1380,
+      "max_abs_diff_vor3x3": 0.0,
+      "max_abs_diff_vorticity": 0.0,
+      "full_45y_low_timesteps_ref": 7320,
+      "full_45y_low_timesteps_rebuilt": 7320,
+      "exact_index_match": true
+    },
+    "NB04": {
+      "coverage": "partial_period_era5_linking + full_45y_archived_consistency",
+      "era5_seasons_tested": [
+        1980,
+        1998,
+        2004,
+        2024
+      ],
+      "linked_rows_compared": 616,
+      "missing_links_matched": 62,
+      "missing_links_exact_match": true,
+      "max_abs_diff_lonpv": 0.0,
+      "max_abs_diff_latpv": 0.0,
+      "max_abs_diff_pv": 0.0,
+      "max_abs_diff_laplacian": 0.0,
+      "max_abs_diff_distance_km_f64_vs_f32": 0.00029161497889163,
+      "exact_chosen_pv_idx_match": true,
+      "symmetric_tie_reason_diffs": [
+        "1980-02-13 18:00:00",
+        "1998-02-22 12:00:00"
+      ]
+    },
+    "NB06": {
+      "coverage": "full_45y_computational_parity",
+      "prepared_rows": 6553,
+      "n_seasons": 45,
+      "pvi_north_T00": {
+        "rho": 0.3361,
+        "p": 0.02399,
+        "mk_p": 0.929844
+      },
+      "pvi_north_T06": {
+        "rho": 0.342688,
+        "p": 0.021201,
+        "mk_p": 0.577123
+      }
+    },
+    "NB07": {
+      "coverage": "partial_period_era5_detection + full_45y_fixed_pvi_parity",
+      "fixed_pvi_rows_compared": 4,
+      "max_abs_diff_spearman_rho": 5.551115123125783e-17,
+      "max_abs_diff_spearman_p": 5.551115123125783e-17
+    }
+  },
+  "resolved_bugs_caught_by_validation": [
+    "src/data_io.py:load_z_path formatted dates with hyphens instead of compact YYYYMMDD matching CUTz_*.nc files.",
+    "src/atmospheric.py:linked_pv_max masked before maximum_filter (old F_HelperFunctions behavior) instead of canonical NB04 full-field detection followed by search-area filtering.",
+    "src/geo.py:haversine_km and set_direction needed explicit float coercion for object-dtype pandas Series stored in legacy pickles."
+  ],
+  "known_benign_differences": [
+    "NB04 Haversine distance differs by max 2.9e-4 km (rtol 4.99e-7) due to float64 upcasting of float32 ERA5 coordinates.",
+    "NB04 chosen_pv_reason label shifted 0_equals_1 -> all_3_same on 2/616 exact symmetric-distance ties (1980-02-13 18:00, 1998-02-22 12:00) with zero change to chosen_pv_idx or selected PV maxima."
+  ]
+}

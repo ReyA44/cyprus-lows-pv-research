@@ -54,7 +54,7 @@ def load_pv_path(month: int, year: int, base_path: PathLike) -> Path:
 def load_z_path(month: int, year: int, base_path: PathLike) -> Path:
     """Return the expected path for a monthly sliced ERA5 925 hPa Z NetCDF file."""
     last_day = calendar.monthrange(int(year), int(month))[1]
-    filename = f"CUTz_6hrPlev_reanalysis_ERA5_{year}-{month:02d}-01_{year}-{month:02d}-{last_day}.nc"
+    filename = f"CUTz_6hrPlev_reanalysis_ERA5_{int(year)}{int(month):02d}01_{int(year)}{int(month):02d}{last_day}.nc"
     return Path(base_path) / "z" / filename
 
 

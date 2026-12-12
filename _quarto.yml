@@ -4,6 +4,7 @@ project:
   render:
     - index.qmd
     - data/README.md
+    - docs/migration-validation.md
     - THESIS_EXAM_GUIDE.md
     - notebooks/*.ipynb
 
@@ -20,6 +21,8 @@ website:
         href: index.qmd
       - text: "Data & Reproducibility"
         href: data/README.md
+      - text: "Migration Validation"
+        href: docs/migration-validation.md
       - text: "Thesis Exam Guide"
         href: THESIS_EXAM_GUIDE.md
   sidebar:
@@ -29,6 +32,8 @@ website:
         href: index.qmd
       - text: "Data & Reproducibility"
         href: data/README.md
+      - text: "Migration Validation"
+        href: docs/migration-validation.md
       - text: "Thesis Exam Study Guide"
         href: THESIS_EXAM_GUIDE.md
       - section: "Linear Analysis Pipeline"

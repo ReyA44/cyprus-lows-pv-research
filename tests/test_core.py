@@ -34,7 +34,7 @@ def test_path_builders_and_env_override(monkeypatch, tmp_path):
     pv = load_pv_path(2, 2024, "/data/raw")
     z = load_z_path(12, 2023, "/data/raw")
     assert pv.name == "CUTpv_6hrPTlev_reanalysis_ERA5_2024-02-01_2024-02-29.nc"
-    assert z.name == "CUTz_6hrPlev_reanalysis_ERA5_2023-12-01_2023-12-31.nc"
+    assert z.name == "CUTz_6hrPlev_reanalysis_ERA5_20231201_20231231.nc"
 
     monkeypatch.setenv("RESEARCH_DATA_DIR", str(tmp_path))
     assert resolve_data_dir() == tmp_path

@@ -1,9 +1,9 @@
-"""Exact numerical equivalence checks comparing src/ against notebooks_legacy/ anchor values.
+"""Exact numerical equivalence checks comparing src/pvi.py against notebooks_legacy/06 and 07.
 
-Automatically skipped on machines without the local research datasets (e.g. GitHub Actions CI).
+Marked ``local_data``: excluded from lightweight CI via ``pytest -m "not local_data"``.
+When run with ``pytest -m local_data``, missing local inputs cause explicit test failures
+rather than silent skips.
 """
-
-from pathlib import Path
 
 import pandas as pd
 import pytest
@@ -31,11 +31,11 @@ UNLINKED_MAXIMA_PATH = (
 )
 
 
-@pytest.mark.skipif(
-    not (LOW_EVENTS_PATH.exists() and RAIN_PATH.exists()),
-    reason="Local linked-PV and rain datasets not present.",
-)
+@pytest.mark.local_data
 def test_nb06_pvi_north_exact_equivalence():
+    assert LOW_EVENTS_PATH.is_file(), f"Required local dataset missing: {LOW_EVENTS_PATH}"
+    assert RAIN_PATH.is_file(), f"Required local dataset missing: {RAIN_PATH}"
+
     raw = pd.read_pickle(LOW_EVENTS_PATH)
     rain = pd.read_pickle(RAIN_PATH)
 
@@ -58,9 +58,9 @@ def test_nb06_pvi_north_exact_equivalence():
     rho_t00, p_t00 = spearmanr(seas_t00["seasonal_pvi"], seas_t00["R"])
     mk_t00 = mann_kendall_test(seas_t00["seasonal_pvi"])
     assert len(seas_t00) == 45
-    assert rho_t00 == pytest.approx(0.33610, abs=1e-4)
-    assert p_t00 == pytest.approx(0.02399, abs=1e-4)
-    assert mk_t00["p"] == pytest.approx(0.92984, abs=1e-4)
+    assert rho_t00 == pytest.approx(0.33610, abs=1e-5)
+    assert p_t00 == pytest.approx(0.02399, abs=1e-5)
+    assert mk_t00["p"] == pytest.approx(0.92984, abs=1e-5)
 
     # Notebook 06 anchor: PVI-NORTH T06 (x1=1.00, x2=5.50) -> rho=0.34269, p=0.02120, MK p=0.57712
     scored_t06 = compute_pvi_north(df_norm, x1=1.00, x2=5.50, use_existing_components=True)
@@ -70,16 +70,16 @@ def test_nb06_pvi_north_exact_equivalence():
     rho_t06, p_t06 = spearmanr(seas_t06["seasonal_pvi"], seas_t06["R"])
     mk_t06 = mann_kendall_test(seas_t06["seasonal_pvi"])
     assert len(seas_t06) == 45
-    assert rho_t06 == pytest.approx(0.34269, abs=1e-4)
-    assert p_t06 == pytest.approx(0.02120, abs=1e-4)
-    assert mk_t06["p"] == pytest.approx(0.57712, abs=1e-4)
+    assert rho_t06 == pytest.approx(0.34269, abs=1e-5)
+    assert p_t06 == pytest.approx(0.02120, abs=1e-5)
+    assert mk_t06["p"] == pytest.approx(0.57712, abs=1e-5)
 
 
-@pytest.mark.skipif(
-    not (UNLINKED_MAXIMA_PATH.exists() and RAIN_PATH.exists()),
-    reason="Local unlinked-PV maxima and rain datasets not present.",
-)
+@pytest.mark.local_data
 def test_nb07_fixed_pvi_north_exact_equivalence():
+    assert UNLINKED_MAXIMA_PATH.is_file(), f"Required local dataset missing: {UNLINKED_MAXIMA_PATH}"
+    assert RAIN_PATH.is_file(), f"Required local dataset missing: {RAIN_PATH}"
+
     maxima_all = pd.read_pickle(UNLINKED_MAXIMA_PATH)
     rain = load_rain(RAIN_PATH, end_date=None, require_djf=False)
 

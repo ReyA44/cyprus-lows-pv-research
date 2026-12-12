@@ -34,8 +34,10 @@ def calculate_3d_vorticity_avg(gph_data, alpha: int = 3):
     return gph_data
 
 
-def smooth_pv(ds, sigma: float = 1.0):
+def smooth_pv(ds, sigma: float | None = 1.0):
     """Apply 2D Gaussian smoothing to ``pv`` and ``laplacian`` fields in an xarray Dataset."""
+    if sigma is None or sigma == 0:
+        return ds
     import xarray as xr
 
     smoothed_pv = gaussian_filter(ds["pv"].values, sigma=sigma)
@@ -61,73 +63,61 @@ def linked_pv_max(
     max_lon: float = 45.0,
     filter_size: int = 5,
 ):
-    """Detect local PV maxima inside a circular or rectangular search region.
+    """Detect local PV maxima on the full PV field, then filter to the search region.
 
-    Parameters
-    ----------
-    ds : xarray.Dataset
-        2D slice with ``pv`` and ``laplacian`` on ``(latitude, longitude)``.
-    center_longitude, center_latitude : float
-        Reference point (e.g., Cyprus Low center) for circular mask and distance calculation.
-    cut : float or None
-        Radius in degrees when ``mask_type='circle'``.
-    min_pv : float
-        Minimum PV threshold (in PVU or native units matching ``ds['pv']``).
-    max_lapl : float
-        Upper bound on Laplacian (negative for local maxima).
-    mask_type : {'circle', 'box'}
-        Search-area geometry.
-    box_bounds : dict, optional
-        Keys ``lon_min``, ``lon_max``, ``lat_min``, ``lat_max`` when ``mask_type='box'``.
+    Matches canonical ``notebooks_legacy/04_link_pv_maxima.ipynb`` (``LinkedPVMax``),
+    avoiding artificial maxima along the circular/box mask boundary.
 
     Returns
     -------
-    tuple[bool | int, pd.DataFrame]
+    tuple[bool, pd.DataFrame]
         Indicator and DataFrame with columns ``['lons', 'lats', 'pv', 'laplacian', 'distance']``.
     """
-    if mask_type == "circle" and cut:
-        circular_mask = (
-            (ds["longitude"] - center_longitude) ** 2
-            + (ds["latitude"] - center_latitude) ** 2
-            <= cut ** 2
-        )
-        ds = ds.where(circular_mask, drop=True)
-    elif mask_type == "box" and box_bounds:
-        ds = ds.where(
-            (ds["longitude"] >= box_bounds["lon_min"])
-            & (ds["longitude"] <= box_bounds["lon_max"])
-            & (ds["latitude"] >= box_bounds["lat_min"])
-            & (ds["latitude"] <= box_bounds["lat_max"]),
-            drop=True,
-        )
-
-    ds = ds.where(ds["longitude"] <= max_lon, drop=True)
-    pv_array = np.nan_to_num(ds["pv"].values * 1_000_000_000.0, nan=0.0)
+    empty_cols = ["lons", "lats", "pv", "laplacian", "distance"]
+    raw_pv = ds["pv"].values
     laplacian_array = ds["laplacian"].values
     lon_array = ds["longitude"].values
     lat_array = ds["latitude"].values
 
-    local_maxima = maximum_filter(pv_array, size=filter_size)
-    maxima_mask = local_maxima == pv_array
+    # Detect local maxima on the full field before applying any spatial search mask.
+    pv_array = np.where(np.isfinite(raw_pv), raw_pv * 1_000_000_000.0, -np.inf)
+    local_maxima = maximum_filter(pv_array, size=filter_size, mode="nearest")
+    maxima_mask = (local_maxima == pv_array) & np.isfinite(raw_pv)
 
-    pv_masked = pv_array[maxima_mask] / 1_000_000_000.0
-    if pv_masked.size == 0:
-        return False, pd.DataFrame()
+    if not maxima_mask.any():
+        return False, pd.DataFrame(columns=empty_cols)
 
-    laplacian_masked = laplacian_array[maxima_mask]
-    lat_idx, lon_idx = np.nonzero(maxima_mask)
-
+    lat_idx, lon_idx = np.where(maxima_mask)
     df = pd.DataFrame(
         {
             "lons": lon_array[lon_idx],
             "lats": lat_array[lat_idx],
-            "pv": pv_masked,
-            "laplacian": laplacian_masked,
+            "pv": pv_array[lat_idx, lon_idx] / 1_000_000_000.0,
+            "laplacian": laplacian_array[lat_idx, lon_idx],
         }
     )
-    df = df[(df["pv"] >= min_pv) & (df["laplacian"] <= max_lapl)].copy()
+
+    inside_search = df["lons"].le(max_lon)
+    if mask_type == "circle" and cut:
+        inside_search &= (
+            (df["lons"] - center_longitude) ** 2 + (df["lats"] - center_latitude) ** 2 <= cut ** 2
+        )
+    elif mask_type == "box" and box_bounds:
+        inside_search &= (
+            (df["lons"] >= box_bounds["lon_min"])
+            & (df["lons"] <= box_bounds["lon_max"])
+            & (df["lats"] >= box_bounds["lat_min"])
+            & (df["lats"] <= box_bounds["lat_max"])
+        )
+
+    df = df.loc[inside_search].copy()
+    df = df[df["pv"].ge(min_pv) & df["laplacian"].le(max_lapl)].copy()
+
+    if df.empty:
+        return False, pd.DataFrame(columns=empty_cols)
+
     df["distance"] = haversine_km(center_latitude, center_longitude, df["lats"], df["lons"])
-    return 1, df
+    return True, df.reset_index(drop=True)
 
 
 def is_polar(local_max_list: pd.DataFrame, majority: bool = True):

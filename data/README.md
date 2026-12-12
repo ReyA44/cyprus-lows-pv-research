@@ -2,7 +2,7 @@
 
 This document catalogs every dataset required for—and produced by—the **canonical 8-notebook thesis workflow** (`notebooks/01`–`08`), explains data provenance and known limitations, documents the Excel rainfall preparation lineage, states licensing and attribution terms, and provides step-by-step reproduction and Zenodo archiving instructions.
 
-> **Zenodo Dataset DOI:** *Pending publication — local staging archives prepared; DOI will be inserted upon deposit approval.*  
+> **Zenodo Dataset DOI:** [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25128382.svg)](https://doi.org/10.5281/zenodo.25128382) — [https://doi.org/10.5281/zenodo.25128382](https://doi.org/10.5281/zenodo.25128382)  
 > **Code Repository:** `https://github.com/ReyA44/cyprus-lows-pv-research`  
 > **Manuscript:** [`Thesis_OmryAdi.pdf`](../Thesis_OmryAdi.pdf) *(under peer review; full source details in §3.1–3.2, Bibliography, and Appendix 4)*
 
@@ -106,22 +106,10 @@ For exact numerical safety-check anchors for every notebook, see [`NOTEBOOK_INVE
 
 ***
 
-## 7. Zenodo Deposit & GitHub DOI Guide (Manual Steps)
+## 7. Zenodo Dataset Access & Companion Code DOI
 
-Local staging archives are prepared in `../zenodo_staging/` (outside the Git repository) along with `SHA256SUMS.txt` and `DATA_MANIFEST.md`. **Nothing has been published.** When ready:
-
-### A. Publish the Research Dataset Deposit (Data DOI)
-1. Sign in to [Zenodo](https://zenodo.org/) (recommended: sign in with **ORCID** or **GitHub**).
-2. Click **New upload** → **Resource type: Dataset**.
-3. Upload the curated archives from `zenodo_staging/` (`01_era5_sliced_pv_320K.zip` through `06_processed_unlinked_pv_v4.zip`, `DATA_MANIFEST.md`, and `SHA256SUMS.txt` — confirm `Raw_Rain1980-2024.xlsx` inclusion per §6 first).
-4. Fill metadata:
-   - **Title:** *Cyprus Lows, 320 K Potential Vorticity, and Winter Orographic Rainfall Dataset (DJF 1980–2024)*
-   - **License:** CC BY 4.0 (with ERA5 & IMS attribution notices in the description)
-   - **Related identifier:** Link `https://github.com/ReyA44/cyprus-lows-pv-research` with relation *"is supplemented by"*
-5. Click **Reserve DOI** (optional preview) → review carefully → **Publish** when approved.
-6. Paste the minted **Data DOI** into `README.md` and the top of `data/README.md`.
-
-### B. Mint a Companion Code Release DOI via GitHub ↔ Zenodo
-1. On Zenodo, go to **Account → GitHub** and flip the switch **ON** for `ReyA44/cyprus-lows-pv-research`.
-2. On GitHub, create a release (e.g., tag `v1.0.0`, title *"Thesis submission code snapshot"*).
-3. Zenodo automatically archives the GitHub release and mints a permanent **Software DOI** badge you can paste at the top of `README.md`.
+- **Published Dataset Archive:** Download all six ZIP archives, `DATA_MANIFEST.md`, and `SHA256SUMS.txt` directly from **[https://doi.org/10.5281/zenodo.25128382](https://doi.org/10.5281/zenodo.25128382)** and verify integrity via `shasum -a 256 -c SHA256SUMS.txt`.
+- **Optional Companion Code DOI (GitHub ↔ Zenodo):**
+  1. On Zenodo, go to **Account → GitHub** and flip the switch **ON** for `ReyA44/cyprus-lows-pv-research`.
+  2. On GitHub, create a release (e.g., tag `v1.0.0`, title *"Thesis submission code snapshot"*).
+  3. Zenodo automatically archives the GitHub release and mints a permanent **Software DOI** badge.

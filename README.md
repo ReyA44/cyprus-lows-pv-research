@@ -1,8 +1,10 @@
 # Cyprus Lows, Upper-Level Potential Vorticity & Orographic Rainfall Trends (1980–2024)
 
+[![Dataset DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25128382.svg)](https://doi.org/10.5281/zenodo.25128382)
+
 Atmospheric data-science repository investigating how **320 K isentropic Potential Vorticity (PV)** intrusions and **Cyprus Lows** relate to winter (DJF) precipitation and the **Mountain-to-Coast rainfall ratio ($R = M/C$)** across **45 winter seasons (1980–2024)** using 6-hourly ERA5 reanalysis and station rainfall records.
 
-> **Manuscript:** [`Thesis_OmryAdi.pdf`](Thesis_OmryAdi.pdf) *(under peer review)* · **Data & Reproducibility Guide:** [`data/README.md`](data/README.md) · **Zenodo Dataset DOI:** *Pending publication*
+> **Manuscript:** [`Thesis_OmryAdi.pdf`](Thesis_OmryAdi.pdf) *(under peer review)* · **Data & Reproducibility:** [`data/README.md`](data/README.md) · **Migration Validation:** [`docs/migration-validation.md`](docs/migration-validation.md) · **Zenodo Dataset DOI:** [10.5281/zenodo.25128382](https://doi.org/10.5281/zenodo.25128382)
 
 ***
 
@@ -64,6 +66,11 @@ flowchart LR
 ├── NOTEBOOK_INVENTORY.md        # Read-only inventory of all canonical & archived notebooks
 ├── data/
 │   └── README.md                # Data provenance, Excel lineage, licenses, Zenodo & reproduction
+├── docs/
+│   ├── migration-validation.md  # Legacy vs. refactored equivalence evidence & tolerances
+│   └── migration_validation_report.json  # Machine-readable validation report & SHA-256 checksums
+├── scripts/
+│   └── run_migration_validation.py       # Isolated validation runner (non-destructive)
 ├── _quarto.yml                  # Quarto website configuration for GitHub Pages
 ├── environment.yml              # Conda environment specification
 ├── requirements.txt             # Pip requirements
@@ -104,18 +111,22 @@ conda activate cyprus-lows-pv
 # Or with pip:
 pip install -r requirements.txt
 
-# 2. Run unit tests (real-data equivalence checks auto-skip if local data are absent)
-pytest
+# 2. Run lightweight CI unit tests (0 external data required, 0 skips)
+pytest -m "not local_data"
 
 # 3. Run the lightweight synthetic end-to-end PVI & trend demo
 python examples/demo_pvi_pipeline.py
 ```
 
+### Verification & Migration Validation
+
+All refactored `src/` modules and canonical notebooks (`NB02`–`NB08`) were validated against the untouched legacy baselines in strict `tmp_path` isolation with SHA-256 immutability checks (**20/20 tests passing: 8 CI unit tests + 12 local migration checks, 0 skips**). See **[`docs/migration-validation.md`](docs/migration-validation.md)** for full numerical evidence, documented tolerances, and the 3 migration bugs caught and resolved during validation, or inspect [`docs/migration_validation_report.json`](docs/migration_validation_report.json).
+
 ### Full notebook reproduction & Data Availability
 
 Full stage-by-stage data provenance, licensing, reproduction instructions, and Zenodo archive details are documented in **[`data/README.md`](data/README.md)**.
 
-- **Zenodo hosting (planned):** Canonical raw inputs, intermediate stage tables, and final analysis outputs are organized into six stage-aligned archives for Zenodo deposit (code remains on GitHub).
+- **Zenodo dataset:** Canonical raw inputs, intermediate stage tables, and final analysis outputs are publicly archived in six stage-aligned ZIP bundles on Zenodo ([`10.5281/zenodo.25128382`](https://doi.org/10.5281/zenodo.25128382)); code is hosted here on GitHub.
 - **Known limitation (NB01):** Original unsliced global DJF ERA5 NetCDF files are unavailable in the archive, so [`01_slice_era5.ipynb`](notebooks/01_slice_era5.ipynb) cannot be reproduced from archived data alone. The sliced regional `CUTpv_*.nc` and `CUTz_*.nc` files are the earliest archived ERA5 inputs, enabling full reproduction of **NB02–NB08**.
 - **Rainfall data processing (Excel → Python):** Prior to Python analysis, 113-station IMS daily rainfall records were organized and aggregated across Excel workbooks using `VLOOKUP` station-to-region mapping (`Raw_Rain1980-2024.xlsx`) and `IFERROR`/`ROUND` station-weighted regional averages (`rain+equations.xlsx`), then exported to `rain.xlsx` / `rain.pkl` / `rain_daily_197912-202402.csv` (see [`data/README.md`](data/README.md#4-excel-rainfall-processing-lineage-verified) for exact lineage and verified processing boundaries).
 - **Path configuration:** Copy `.env.example` to `.env` (gitignored) or export `RESEARCH_DATA_DIR`:

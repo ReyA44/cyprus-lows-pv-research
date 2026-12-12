@@ -9,11 +9,19 @@ EARTH_RADIUS_KM = 6371.0
 
 
 def haversine_km(lat1, lon1, lat2, lon2):
-    """Compute great-circle distance in kilometers (supports scalars or arrays)."""
-    lat1_r, lon1_r, lat2_r, lon2_r = map(np.radians, [lat1, lon1, lat2, lon2])
+    """Compute great-circle distance in kilometers (supports scalars, arrays, and object-dtype Series)."""
+    is_scalar = all(np.isscalar(v) for v in (lat1, lon1, lat2, lon2))
+    if is_scalar:
+        lat1_r, lon1_r, lat2_r, lon2_r = map(np.radians, [float(lat1), float(lon1), float(lat2), float(lon2)])
+    else:
+        lat1_r, lon1_r, lat2_r, lon2_r = [np.radians(np.asarray(v, dtype=float)) for v in (lat1, lon1, lat2, lon2)]
     dlon = lon2_r - lon1_r
     dlat = lat2_r - lat1_r
-    a = np.sin(dlat / 2.0) ** 2 + np.cos(lat1_r) * np.cos(lat2_r) * np.sin(dlon / 2.0) ** 2
+    a = np.clip(
+        np.sin(dlat / 2.0) ** 2 + np.cos(lat1_r) * np.cos(lat2_r) * np.sin(dlon / 2.0) ** 2,
+        0.0,
+        1.0,
+    )
     return EARTH_RADIUS_KM * 2.0 * np.arcsin(np.sqrt(a))
 
 
@@ -41,10 +49,16 @@ def set_direction(df: pd.DataFrame) -> np.ndarray:
 
     Requires columns: ``lon``, ``lat``, ``lonpv``, ``latpv``, ``distance``.
     """
-    center_lons = df["lon"] / np.cos(np.radians(df["lat"]))
-    pv_lons = df["lonpv"] / np.cos(np.radians(df["latpv"]))
-    denom = np.sqrt(2.0 * ((df["latpv"] - df["lat"]) ** 2 + (pv_lons - center_lons) ** 2))
+    lon = np.asarray(df["lon"], dtype=float)
+    lat = np.asarray(df["lat"], dtype=float)
+    lonpv = np.asarray(df["lonpv"], dtype=float)
+    latpv = np.asarray(df["latpv"], dtype=float)
+    dist = np.asarray(df["distance"], dtype=float)
+
+    center_lons = lon / np.cos(np.radians(lat))
+    pv_lons = lonpv / np.cos(np.radians(latpv))
+    denom = np.sqrt(2.0 * ((latpv - lat) ** 2 + (pv_lons - center_lons) ** 2))
     with np.errstate(divide="ignore", invalid="ignore"):
-        direction = (df["latpv"] - df["lat"] - pv_lons + center_lons) / denom
-    direction = np.where(df["distance"] == 0, 1.0, direction)
+        direction = (latpv - lat - pv_lons + center_lons) / denom
+    direction = np.where(dist == 0, 1.0, direction)
     return (direction + 3.0) / 4.0
