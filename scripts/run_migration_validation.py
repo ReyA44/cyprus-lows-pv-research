@@ -236,14 +236,69 @@ def collect_quantitative_evidence(seasons: list[int], tmp_dir: Path) -> dict:
         "pvi_north_T06": {"rho": round(float(rho06), 6), "p": round(float(p06), 6), "mk_p": round(float(mann_kendall_test(s_t06["seasonal_pvi"])["p"]), 6)},
     }
 
-    # NB07: full 45-season fixed PVI-NORTH CSV parity
+    # NB07: Step 3 partial-period raw ERA5 detection (all Feb timesteps across rep seasons x 5 boxes)
+    #     + Step 6 full 45y seasonal trend parity (30 rows) + Step 7 full 45y fixed PVI & pairwise parity
     upv_dir = DATA_DIR / "processed/unlinked_pv_maxpv_comparison"
     stem = "UnlinkedPV_maxpv_v4_regional_and_focused_percentile_boxes_DJF_1980-2024_regional_vs_characterized"
     maxima_all = pd.read_pickle(upv_dir / f"{stem}_maxima.pkl")
+    ref_trends = pd.read_csv(upv_dir / f"{stem}_trend_summary.csv")
     ref_pvi = pd.read_csv(upv_dir / f"{stem}_fixed_pvi_results.csv")
+    ref_pairwise = pd.read_csv(upv_dir / f"{stem}_fixed_pvi_pairwise.csv")
     rain_nb7 = load_rain(DATA_DIR / "Rain/rain.pkl", end_date=None, require_djf=False)
+
+    nb7_work = json.load(open(REPO_ROOT / "notebooks/07_unlinked_pv_comparison.ipynb", encoding="utf-8"))
+    ns_nb7 = {"display": lambda *a, **k: None, "maxima_all": maxima_all}
+    orig_cwd = os.getcwd()
+    try:
+        os.chdir(REPO_ROOT / "notebooks")
+        for cell_i in (2, 4, 21):
+            src = "".join(nb7_work["cells"][cell_i]["source"])
+            if cell_i == 2:
+                src = src.replace(
+                    "OUT_DIR = BASE_PATH / 'processed' / 'unlinked_pv_maxpv_comparison'",
+                    f"OUT_DIR = Path({str(tmp_dir)!r})",
+                )
+            exec(src, ns_nb7)
+    finally:
+        os.chdir(orig_cwd)
+
+    new_trends = pd.read_csv(tmp_dir / f"{ns_nb7['OUT_STEM']}_trend_summary.csv")
+    merged_t = new_trends.merge(ref_trends, on=["dataset", "pv_threshold", "metric"], suffixes=("_new", "_ref"))
+    max_trend_sen_diff = float(np.max(np.abs(merged_t["sen_slope_new"] - merged_t["sen_slope_ref"])))
+    max_trend_mkp_diff = float(np.max(np.abs(merged_t["mk_p_new"] - merged_t["mk_p_ref"])))
+
+    nb7_months = (
+        [(season - 1 if m == 12 else season, m) for season in range(1980, 2025) for m in (12, 1, 2)]
+        if len(seasons) == 45
+        else [(yr, 2) for yr in seasons]
+    )
+    max_idx = pd.to_datetime(maxima_all.index)
+    nb7_box_ts = 0
+    nb7_det_max_pv_diff = 0.0
+    nb7_det_max_lap_diff = 0.0
+    for cal_year, month in nb7_months:
+        ref_m = maxima_all[(max_idx.year == cal_year) & (max_idx.month == month)]
+        with xr.open_dataset(load_pv_path(month, cal_year, DATA_DIR / "raw")) as ids:
+            ids = ids.copy()
+            ids["pv"] *= 1e6
+            for t in pd.to_datetime(ids["time"].values):
+                ds = ids.sel(time=t).copy()
+                ds["laplacian"] = mpcalc.geospatial_laplacian(
+                    ds["pv"], latitude=ds["latitude"], longitude=ds["longitude"]
+                ) * 1e10
+                ds_sm = smooth_pv(ds, sigma=1)
+                for label, cfg in ns_nb7["SEARCH_CONFIGS"].items():
+                    nb7_box_ts += 1
+                    cands = ns_nb7["detect_local_pv_candidates"](ds_sm, cfg, min_pv_value=0, max_laplacian=0)
+                    chosen = None if cands.empty else ns_nb7["choose_strongest_pv"](cands)
+                    ref_match = ref_m[(ref_m.index == t) & (ref_m["dataset"] == label)]
+                    if chosen is not None and len(ref_match) == 1:
+                        nb7_det_max_pv_diff = max(nb7_det_max_pv_diff, abs(float(chosen["pv"]) - float(ref_match["pv"].iloc[0])))
+                        nb7_det_max_lap_diff = max(nb7_det_max_lap_diff, abs(float(chosen["laplacian"]) - float(ref_match["laplacian"].iloc[0])))
+
     base = prepare_maxima_for_pvi(maxima_all)
     max_rho_diff, max_p_diff = 0.0, 0.0
+    pvi_lookup = {}
     for _, row in ref_pvi.iterrows():
         sub = base[(base["dataset"] == row["dataset"]) & (base["pv"] >= row["pv_threshold"])]
         scored = compute_pvi_north(sub, x1=float(row["x1_pv"]), x2=float(row["x2_northness"]), use_existing_components=True)
@@ -251,11 +306,25 @@ def collect_quantitative_evidence(seasons: list[int], tmp_dir: Path) -> dict:
         rho, p = spearmanr(seas["seasonal_pvi"], seas["R"])
         max_rho_diff = max(max_rho_diff, abs(float(rho) - float(row["spearman_rho"])))
         max_p_diff = max(max_p_diff, abs(float(p) - float(row["spearman_p"])))
+        pvi_lookup[(row["dataset"], int(row["pv_threshold"]))] = float(rho)
+    max_pw_delta_diff = max(
+        abs((pvi_lookup[("focused_q15_q85", int(r["pv_threshold"]))] - pvi_lookup[("regional_PV", int(r["pv_threshold"]))]) - float(r["delta_rho_focused_minus_regional"]))
+        for _, r in ref_pairwise.iterrows()
+    )
     evidence["NB07"] = {
-        "coverage": "partial_period_era5_detection + full_45y_fixed_pvi_parity",
-        "fixed_pvi_rows_compared": int(len(ref_pvi)),
-        "max_abs_diff_spearman_rho": float(max_rho_diff),
-        "max_abs_diff_spearman_p": float(max_p_diff),
+        "coverage": "partial_period_era5_detection (4 full February months x 5 boxes) + full_45y_step6_trends + full_45y_step7_fixed_pvi_and_pairwise",
+        "era5_detection_months_tested": [f"{y}-{m:02d}" for y, m in nb7_months],
+        "era5_box_timesteps_compared": nb7_box_ts,
+        "detection_max_abs_diff_pv": nb7_det_max_pv_diff,
+        "detection_max_abs_diff_laplacian": nb7_det_max_lap_diff,
+        "step6_trend_rows_compared": int(len(merged_t)),
+        "step6_max_abs_diff_sen_slope": max_trend_sen_diff,
+        "step6_max_abs_diff_mk_p": max_trend_mkp_diff,
+        "step7_fixed_pvi_rows_compared": int(len(ref_pvi)),
+        "step7_pairwise_rows_compared": int(len(ref_pairwise)),
+        "step7_max_abs_diff_spearman_rho": float(max_rho_diff),
+        "step7_max_abs_diff_spearman_p": float(max_p_diff),
+        "step7_max_abs_diff_pairwise_delta_rho": float(max_pw_delta_diff),
     }
 
     return evidence

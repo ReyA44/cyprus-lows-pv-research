@@ -3,7 +3,7 @@
 This document records the systematic verification that refactoring the thesis analysis into a modular `src/` package and standardized `notebooks/` pipeline preserves the exact scientific behavior and published results of the untouched legacy notebooks (`notebooks_legacy/`) and original helper definitions (`archive/F_HelperFunctions.ipynb`).
 
 > **Machine-Readable Baseline Report:** [`docs/migration_validation_report.json`](migration_validation_report.json)  
-> **Tested Git Baseline:** `bf0cead4c09e4f2951482d63dff2ac837b1a1bad` (working tree validated before commit)  
+> **Tested Git Baseline:** `1d89cb45ae11e3f74168fe7ff5b26a8d4c76d235` (working tree validated before commit)  
 > **Result:** **20 / 20 tests PASSED (0 failed, 0 skipped)** — `8/8` lightweight CI tests + `12/12` local migration & data-parity checks · **14 / 14** legacy & data files proven unchanged via pre/post SHA-256 checksums.
 
 ***
@@ -52,7 +52,7 @@ NB01 (`01_slice_era5.ipynb`) is excluded from automated re-execution because the
 | **NB04** | `04_link_pv_maxima` | **Partial (4 seasons)** raw `CUTpv_*.nc` linking (`616` linked, `62` missing) | **Full 45y** archived consistency (`6,553` linked + `767` missing = `7,320`) | `max |Δlonpv, Δlatpv, Δpv, Δlaplacian| = 0.0`; `62/62` missing links exact; `distance` `max |Δ| = 2.92e-4 km` (`float64` vs `float32`); 2 benign symmetric-tie labels (§5) | **PASSED** |
 | **NB05** | `05_build_low_event_series` | **Full 45y** rebuilt from all 135 DJF `CUTpv_*.nc` files into `tmp_path` | **Full 45y** (`s0F1979-2024.pkl`) | Exact row count, timestamps, `linked_pv_exists` (`6,553`), `date`, `06date` | **PASSED** |
 | **NB06** | `06_pvi_formula_development` | **Full 45y** (`6,553` linked rows, 45 seasons) | **Full 45y** `PVI-1` & `PVI-NORTH` (T00 & T06) | `T00`: $\rho = 0.336100$ ($p = 0.023990$, MK $p = 0.929844$); `T06`: $\rho = 0.342688$ ($p = 0.021201$, MK $p = 0.577123$) | **PASSED** |
-| **NB07** | `07_unlinked_pv_comparison` | **Partial (leap month Feb 1980, all 5 boxes)** raw `CUTpv_*.nc` detection + **Full 45y** fixed-PVI transfer | **Full 45y** archived `v4` CSVs | Fixed `PVI-NORTH` `max |Δρ| = 5.55e-17`, `max |Δp| = 5.55e-17` (`focused_q15_q85`: $\rho = 0.3603, p = 0.0150$; `regional_PV`: $\rho = 0.2333, p = 0.1229$) | **PASSED** |
+| **NB07** | `07_unlinked_pv_comparison` | **Partial (4 full February months: `1980-02`, `1998-02`, `2004-02`, `2024-02` × 5 boxes = `2,300` box-timesteps)** raw `CUTpv_*.nc` detection + **Full 45y** Step 6 trends & Step 7 fixed PVI/pairwise | **Full 45y** archived `v4` CSVs (`trend_summary.csv` 30 rows, `fixed_pvi_results.csv` 4 rows, `fixed_pvi_pairwise.csv` 2 rows) | Step 3 detection `max |Δpv| = 0.0`, `max |Δlaplacian| = 0.0`; Step 6 trends `max |Δsen_slope| = 0.0`, `max |Δmk_p| = 0.0`; Step 7 fixed `PVI-NORTH` `max |Δρ| = 5.55e-17`, pairwise `max |Δ(Δρ)| = 6.94e-17` | **PASSED** |
 | **NB08** | `08_rain_trends_sen` | **Full 45y** refactored notebook executed | **Full 45y** Figures 4.8–4.10 summary table | Exact match on all 5 series (`M/C` daily `n=2,724`, seasonal `n=45`, `R` Sen `-0.001871`, MK `p=0.1619`, $\rho=-0.2130$) | **PASSED** |
 
 ***
@@ -87,7 +87,7 @@ Running migration checks against the real local datasets caught **three genuine 
 
 - **NB01 (`01_slice_era5.ipynb`):** Not re-executed automatically because unsliced global DJF ERA5 files are unavailable.
 - **Visual figure pixel-diffing:** `src.plotting.plot_map` and `plot_corr_timeseries` are verified via render/smoke tests; figure aesthetics are not pixel-diffed.
-- **Full 45-season raw NetCDF reruns:** Default local validation checks 4 representative edge-case seasons for the heavy NetCDF loops (`NB02`, `NB04`, `NB07`) plus full 45-season downstream/output parity.
+- **Full 45-season raw NetCDF reruns:** Default local validation checks 4 representative edge-case seasons for NB02/NB04 (`1980`, `1998`, `2004`, `2024`) and all 4 corresponding full February months for NB07 (`2,300` box-timesteps), paired with full 45-season downstream/output parity. Set `RUN_FULL_45Y_ERA5=1` to run all 45 seasons from raw NetCDF.
 
 ***
 

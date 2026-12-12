@@ -1,6 +1,6 @@
 {
-  "generated_at_utc": "2026-12-12T16:20:12.386547+00:00",
-  "git_head_sha": "bf0cead4c09e4f2951482d63dff2ac837b1a1bad",
+  "generated_at_utc": "2026-12-12T16:47:25.114681+00:00",
+  "git_head_sha": "1d89cb45ae11e3f74168fe7ff5b26a8d4c76d235",
   "era5_validation_mode": "representative_multi_season",
   "era5_seasons_tested": [
     1980,
@@ -32,13 +32,13 @@
       "command": "pytest -q -m 'not local_data'",
       "exit_code": 0,
       "status": "PASSED",
-      "summary": "8 passed, 12 deselected in 1.22s"
+      "summary": "8 passed, 12 deselected in 1.19s"
     },
     "local_migration": {
       "command": "pytest -q -m 'local_data'",
       "exit_code": 0,
       "status": "PASSED",
-      "summary": "12 passed, 8 deselected, 715 warnings in 9.83s"
+      "summary": "12 passed, 8 deselected, 1172 warnings in 15.27s"
     }
   },
   "immutability_check": {
@@ -116,10 +116,24 @@
       }
     },
     "NB07": {
-      "coverage": "partial_period_era5_detection + full_45y_fixed_pvi_parity",
-      "fixed_pvi_rows_compared": 4,
-      "max_abs_diff_spearman_rho": 5.551115123125783e-17,
-      "max_abs_diff_spearman_p": 5.551115123125783e-17
+      "coverage": "partial_period_era5_detection (4 full February months x 5 boxes) + full_45y_step6_trends + full_45y_step7_fixed_pvi_and_pairwise",
+      "era5_detection_months_tested": [
+        "1980-02",
+        "1998-02",
+        "2004-02",
+        "2024-02"
+      ],
+      "era5_box_timesteps_compared": 2300,
+      "detection_max_abs_diff_pv": 0.0,
+      "detection_max_abs_diff_laplacian": 0.0,
+      "step6_trend_rows_compared": 30,
+      "step6_max_abs_diff_sen_slope": 0.0,
+      "step6_max_abs_diff_mk_p": 0.0,
+      "step7_fixed_pvi_rows_compared": 4,
+      "step7_pairwise_rows_compared": 2,
+      "step7_max_abs_diff_spearman_rho": 5.551115123125783e-17,
+      "step7_max_abs_diff_spearman_p": 5.551115123125783e-17,
+      "step7_max_abs_diff_pairwise_delta_rho": 6.938893903907228e-17
     }
   },
   "resolved_bugs_caught_by_validation": [

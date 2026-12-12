@@ -605,16 +605,18 @@ def test_nb05_build_low_event_series_full_parity(tmp_path):
 
 
 @pytest.mark.local_data
-def test_nb06_and_nb07_full_and_partial_parity():
-    """NB06 (full 45y) + NB07 (partial raw ERA5 detection + full 45y archived CSV parity)."""
+def test_nb06_and_nb07_full_and_partial_parity(tmp_path):
+    """NB06 (full 45y) + NB07 (full-month ERA5 detection across 4 rep Febs + full 45y Step 6 trends & Step 7 fixed PVI)."""
     low_events_path = _require_file(DATA_DIR / "processed" / "lows_pipeline" / "3" / "s0F1979-2024.pkl")
     rain_path = _require_file(DATA_DIR / "Rain" / "rain.pkl")
     upv_dir = DATA_DIR / "processed" / "unlinked_pv_maxpv_comparison"
     stem = "UnlinkedPV_maxpv_v4_regional_and_focused_percentile_boxes_DJF_1980-2024_regional_vs_characterized"
     maxima_path = _require_file(upv_dir / f"{stem}_maxima.pkl")
+    trend_summary_csv = _require_file(upv_dir / f"{stem}_trend_summary.csv")
     fixed_pvi_csv = _require_file(upv_dir / f"{stem}_fixed_pvi_results.csv")
+    fixed_pvi_pairwise_csv = _require_file(upv_dir / f"{stem}_fixed_pvi_pairwise.csv")
 
-    # 1. NB06 full-period parity: refactored src.pvi vs legacy NB06 functions
+    # 1. NB06 full-period parity: refactored src.pvi vs legacy NB06 anchors
     raw = pd.read_pickle(low_events_path)
     rain = pd.read_pickle(rain_path)
     df_b, rain_b = prepare_low_event_data(raw, rain)
@@ -626,19 +628,48 @@ def test_nb06_and_nb07_full_and_partial_parity():
         lat_max=consts["lat_max"],
         sharpness_max=consts["sharpness_max"],
     )
-    # Check PVI-1 (T06 x1=2.25 -> rho=0.10408) & PVI-NORTH (T06 x1=1.0, x2=5.5 -> rho=0.34269)
     pvi1 = df_norm.copy()
     pvi1["pvi"] = pvi1["I"] ** 2.25
     s1 = aggregate_pvi_to_seasonal(pvi1, rain_b, time_label="T06")
     rho1, _ = spearmanr(s1["seasonal_pvi"], s1["R"])
     assert abs(rho1 - 0.10408) < 1e-4
 
-    # 2. NB07 full-period fixed-PVI table parity against archived v4 CSV
+    # 2. NB07 full-period Step 6 (seasonal PV trends) & Step 7 (fixed PVI-NORTH + pairwise)
     maxima_all = pd.read_pickle(maxima_path)
     rain_nb7 = load_rain(rain_path, end_date=None, require_djf=False)
+    ref_trends = pd.read_csv(trend_summary_csv)
     ref_pvi = pd.read_csv(fixed_pvi_csv)
+    ref_pairwise = pd.read_csv(fixed_pvi_pairwise_csv)
 
+    # Execute refactored NB07 cells 2, 4, and 21 (Step 6 trends) strictly into tmp_path
+    nb7_work = json.load(open(WORKING_NB_DIR / "07_unlinked_pv_comparison.ipynb", encoding="utf-8"))
+    ns_work = {"display": lambda *a, **k: None, "maxima_all": maxima_all}
+    orig_cwd = os.getcwd()
+    try:
+        os.chdir(WORKING_NB_DIR)
+        for cell_i in (2, 4, 21):
+            src = "".join(nb7_work["cells"][cell_i]["source"])
+            if cell_i == 2:
+                src = src.replace(
+                    "OUT_DIR = BASE_PATH / 'processed' / 'unlinked_pv_maxpv_comparison'",
+                    f"OUT_DIR = Path({str(tmp_path)!r})",
+                )
+            exec(src, ns_work)
+    finally:
+        os.chdir(orig_cwd)
+
+    new_trends = pd.read_csv(tmp_path / f"{ns_work['OUT_STEM']}_trend_summary.csv")
+    assert len(new_trends) == len(ref_trends) == 30
+    merged_t = new_trends.merge(ref_trends, on=["dataset", "pv_threshold", "metric"], suffixes=("_new", "_ref"))
+    assert len(merged_t) == 30
+    assert (merged_t["n_new"] == merged_t["n_ref"]).all()
+    assert (merged_t["mk_trend_new"] == merged_t["mk_trend_ref"]).all()
+    for col in ("mean", "sen_slope", "mk_p", "pct_per_decade"):
+        np.testing.assert_allclose(merged_t[f"{col}_new"], merged_t[f"{col}_ref"], atol=FLOAT_ATOL_STATS)
+
+    # Step 7 fixed PVI-NORTH + pairwise parity
     base = prepare_maxima_for_pvi(maxima_all)
+    pvi_lookup = {}
     for _, ref_row in ref_pvi.iterrows():
         sub = base[(base["dataset"] == ref_row["dataset"]) & (base["pv"] >= ref_row["pv_threshold"])]
         scored = compute_pvi_north(
@@ -647,44 +678,49 @@ def test_nb06_and_nb07_full_and_partial_parity():
         seas = aggregate_pvi_to_seasonal(scored, rain_nb7, time_label=ref_row["time"], group_cols=["dataset"])
         rho, p = spearmanr(seas["seasonal_pvi"], seas["R"])
         assert len(seas) == int(ref_row["n_seasons"])
-        assert abs(rho - float(ref_row["spearman_rho"])) <= 1e-6
-        assert abs(p - float(ref_row["spearman_p"])) <= 1e-6
+        assert abs(rho - float(ref_row["spearman_rho"])) <= 1e-9
+        assert abs(p - float(ref_row["spearman_p"])) <= 1e-9
+        pvi_lookup[(ref_row["dataset"], int(ref_row["pv_threshold"]))] = (rho, p)
 
-    # 3. NB07 partial-period raw ERA5 detection parity (1 leap month: 1980-02, all 5 boxes)
-    nb7_leg = json.load(open(LEGACY_DIR / "07_unlinked_pv_comparison.ipynb", encoding="utf-8"))
-    ns_leg = {}
-    for cell_i in (2, 4):
-        src = "".join(nb7_leg["cells"][cell_i]["source"])
-        if cell_i == 2:
-            # Skip mkdir side effects by replacing OUT_DIR creation
-            src = src.replace("OUT_DIR.mkdir(parents=True, exist_ok=True)", "pass")
-        exec(src, ns_leg)
+    for _, pw_row in ref_pairwise.iterrows():
+        thr = int(pw_row["pv_threshold"])
+        delta_rho = pvi_lookup[("focused_q15_q85", thr)][0] - pvi_lookup[("regional_PV", thr)][0]
+        assert abs(delta_rho - float(pw_row["delta_rho_focused_minus_regional"])) <= 1e-9
 
-    pv_feb80 = _require_file(load_pv_path(2, 1980, DATA_DIR / "raw"))
-    ref_feb80 = maxima_all[
-        (pd.to_datetime(maxima_all.index).year == 1980) & (pd.to_datetime(maxima_all.index).month == 2)
-    ].copy()
-    with xr.open_dataset(pv_feb80) as ids:
-        ids = ids.copy()
-        ids["pv"] *= 1e6
-        # Verify 10 representative timesteps including Feb 29 leap day!
-        sample_times = [pd.Timestamp("1980-02-01 00:00"), pd.Timestamp("1980-02-15 12:00"), pd.Timestamp("1980-02-29 18:00")]
-        for t in sample_times:
-            ds = ids.sel(time=t).copy()
-            ds["laplacian"] = mpcalc.geospatial_laplacian(
-                ds["pv"], latitude=ds["latitude"], longitude=ds["longitude"]
-            ) * 1e10
-            ds_sm = smooth_pv(ds, sigma=1)
-            for label, cfg in ns_leg["SEARCH_CONFIGS"].items():
-                cands = ns_leg["detect_local_pv_candidates"](ds_sm, cfg, min_pv_value=0, max_laplacian=0)
-                chosen = None if cands.empty else ns_leg["choose_strongest_pv"](cands)
-                ref_match = ref_feb80[(ref_feb80.index == t) & (ref_feb80["dataset"] == label)]
-                if chosen is None:
-                    assert ref_match.empty
-                else:
-                    assert len(ref_match) == 1
-                    for cand_col, ref_col in (("lons", "lonpv"), ("lats", "latpv"), ("pv", "pv"), ("laplacian", "laplacian")):
-                        assert abs(float(chosen[cand_col]) - float(ref_match[ref_col].iloc[0])) <= FLOAT_ATOL_METPY
+    # 3. NB07 Step 3 partial-period raw ERA5 detection parity:
+    # All timesteps of February across all 4 representative seasons (1980, 1998, 2004, 2024:
+    # 3 leap years incl. Feb 29 + 1 non-leap year; 460 timesteps x 5 boxes = 2,300 box-timesteps).
+    nb7_months = (
+        [(season - 1 if m == 12 else season, m) for season in range(1980, 2025) for m in (12, 1, 2)]
+        if os.environ.get("RUN_FULL_45Y_ERA5") == "1"
+        else [(yr, 2) for yr in REPRESENTATIVE_SEASONS]
+    )
+    max_idx = pd.to_datetime(maxima_all.index)
+    box_timesteps_checked = 0
+    for cal_year, month in nb7_months:
+        pv_file = _require_file(load_pv_path(month, cal_year, DATA_DIR / "raw"))
+        ref_m = maxima_all[(max_idx.year == cal_year) & (max_idx.month == month)]
+        with xr.open_dataset(pv_file) as ids:
+            ids = ids.copy()
+            ids["pv"] *= 1e6
+            for t in pd.to_datetime(ids["time"].values):
+                ds = ids.sel(time=t).copy()
+                ds["laplacian"] = mpcalc.geospatial_laplacian(
+                    ds["pv"], latitude=ds["latitude"], longitude=ds["longitude"]
+                ) * 1e10
+                ds_sm = smooth_pv(ds, sigma=1)
+                for label, cfg in ns_work["SEARCH_CONFIGS"].items():
+                    box_timesteps_checked += 1
+                    cands = ns_work["detect_local_pv_candidates"](ds_sm, cfg, min_pv_value=0, max_laplacian=0)
+                    chosen = None if cands.empty else ns_work["choose_strongest_pv"](cands)
+                    ref_match = ref_m[(ref_m.index == t) & (ref_m["dataset"] == label)]
+                    if chosen is None:
+                        assert ref_match.empty
+                    else:
+                        assert len(ref_match) == 1
+                        for cand_col, ref_col in (("lons", "lonpv"), ("lats", "latpv"), ("pv", "pv"), ("laplacian", "laplacian")):
+                            assert abs(float(chosen[cand_col]) - float(ref_match[ref_col].iloc[0])) <= FLOAT_ATOL_METPY
+    assert box_timesteps_checked >= 2300
 
 
 @pytest.mark.local_data
