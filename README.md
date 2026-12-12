@@ -1,8 +1,8 @@
 # Cyprus Lows, Upper-Level Potential Vorticity & Orographic Rainfall Trends (1980–2024)
 
-Reproducible atmospheric data-science pipeline investigating how **320 K isentropic Potential Vorticity (PV)** intrusions and **Cyprus Lows** relate to winter (DJF) precipitation and the **Mountain-to-Coast rainfall ratio ($R = M/C$)** across **45 winter seasons (1980–2024)** using 6-hourly ERA5 reanalysis and station rainfall records.
+Atmospheric data-science repository investigating how **320 K isentropic Potential Vorticity (PV)** intrusions and **Cyprus Lows** relate to winter (DJF) precipitation and the **Mountain-to-Coast rainfall ratio ($R = M/C$)** across **45 winter seasons (1980–2024)** using 6-hourly ERA5 reanalysis and station rainfall records.
 
----
+***
 
 ## Executive Summary & Key Findings
 
@@ -12,9 +12,9 @@ Reproducible atmospheric data-science pipeline investigating how **320 K isentro
 - **Potential Vorticity Index (`PVI-NORTH`):** Across 6,553 PV-linked low timesteps, a parsimonious normalized index combining PV intensity ($I$) and direct northness ($N$),
   $$\text{PVI} = I^{x_1} \cdot N^{x_2},$$
   yields significant seasonal rank correlation with $R = M/C$ at both 06 UTC (`T06`, $x_1 = 1.00, x_2 = 5.50$: Spearman $\rho = 0.343$, $p = 0.021$) and 00 UTC (`T00`, $x_1 = 1.25, x_2 = 7.25$: $\rho = 0.336$, $p = 0.024$), outperforming intensity-only and sharpness-augmented formulas.
-- **Unlinked / PV-Only Transfer & Trends:** Applying the fixed `PVI-NORTH` formula (without refitting) to unlinked max-PV maxima confirms that a **focused percentile box (`q15–q85`)** outperforms the broad regional domain ($\rho = 0.360, p = 0.015$ vs. $\rho = 0.233, p = 0.123$ at $\text{PV} \ge 0$). Within `focused_q15_q85`, strong PV events ($\ge 4\text{ PVU}$) exhibit a significant declining trend in both active days ($-3.97\%\text{/decade}$, MK $p = 0.011$) and 6-hourly maps ($-3.86\%\text{/decade}$, MK $p = 0.048$).
+- **Fixed-Parameter Transfer to Unlinked PV & Trends:** Applying the fixed `PVI-NORTH` exponents ($x_1=1.00, x_2=5.50$, `T06`, without refitting) to unlinked max-PV maxima (with dataset-specific normalization per search box) confirms that a **focused percentile box (`q15–q85`)** outperforms the broad regional domain ($\rho = 0.360, p = 0.015$ vs. $\rho = 0.233, p = 0.123$ at $\text{PV} \ge 0$). Within `focused_q15_q85`, strong PV events ($\ge 4\text{ PVU}$) exhibit a significant declining trend in both active days ($-3.97\%\text{/decade}$, MK $p = 0.011$) and 6-hourly maps ($-3.86\%\text{/decade}$, MK $p = 0.048$).
 
----
+***
 
 ## Linear Analysis Pipeline
 
@@ -32,7 +32,7 @@ flowchart LR
     N1 --> N2 --> N4 --> N5 --> N6
     N2 --> N3
     N1 --> N7
-    N6 -->|fixed PVI-NORTH| N7
+    N6 -->|fixed PVI-NORTH exponents| N7
     N6 -.-> N8
     N7 -.-> N8
 ```
@@ -47,10 +47,10 @@ flowchart LR
 | **04** | [`notebooks/04_link_pv_maxima.ipynb`](notebooks/04_link_pv_maxima.ipynb) | Detect smoothed local PV maxima and link each Cyprus Low timestep to its upper-level PV maximum ($6{,}553 / 7{,}320$ linked). |
 | **05** | [`notebooks/05_build_low_event_series.ipynb`](notebooks/05_build_low_event_series.ipynb) | Merge PV-linked lows into a complete 6-hourly DJF timeline with both 00 UTC (`date`) and 06 UTC (`06date`) conventions. |
 | **06** | [`notebooks/06_pvi_formula_development.ipynb`](notebooks/06_pvi_formula_development.ipynb) | Normalized PVI grid-search across candidate families (`PVI-1`, `PVI-2`, `PVI-7`, `PVI-DLAT`, `PVI-NORTH`, `PVI-TANH`). |
-| **07** | [`notebooks/07_unlinked_pv_comparison.ipynb`](notebooks/07_unlinked_pv_comparison.ipynb) | Self-contained unlinked PV max-PV detection comparing regional vs. characterized percentile boxes and fixed `PVI-NORTH` performance. |
+| **07** | [`notebooks/07_unlinked_pv_comparison.ipynb`](notebooks/07_unlinked_pv_comparison.ipynb) | Self-contained unlinked PV max-PV detection comparing regional vs. characterized percentile boxes and fixed-parameter `PVI-NORTH` transfer. |
 | **08** | [`notebooks/08_rain_trends_sen.ipynb`](notebooks/08_rain_trends_sen.ipynb) | Daily and seasonal DJF precipitation trends (Figures 4.8–4.10) with Theil–Sen slopes and Mann–Kendall tests. |
 
----
+***
 
 ## Repository Structure
 
@@ -58,50 +58,65 @@ flowchart LR
 .
 ├── README.md                    # Project overview, key results, and pipeline map
 ├── THESIS_EXAM_GUIDE.md         # Defense prep: figure mapping, design rationale & Q&A notes
+├── NOTEBOOK_INVENTORY.md        # Read-only inventory of all canonical & archived notebooks
 ├── _quarto.yml                  # Quarto website configuration for GitHub Pages
 ├── environment.yml              # Conda environment specification
 ├── requirements.txt             # Pip requirements
-├── notebooks/                   # 8 canonical notebooks in strict execution order
-├── src/                         # Modular Python package extracted from shared helpers
+├── notebooks/                   # 8 canonical notebooks in strict execution order (wired to src/)
+├── src/                         # Modular Python package with verified notebook parity
 │   ├── atmospheric.py           # Geostrophic vorticity, Gaussian PV smoothing, local maxima
-│   ├── data_io.py               # ERA5 path builders and precipitation data loaders
+│   ├── data_io.py               # Configurable DATA_DIR resolver, ERA5 paths, rain loader
 │   ├── geo.py                   # Haversine distance, DJF calendar mapping, NW direction score
-│   ├── pvi.py                   # PVI-NORTH normalization, scoring, and seasonal aggregation
+│   ├── pvi.py                   # Linked & unlinked PV prep, normalization, PVI-NORTH, aggregation
 │   ├── stats.py                 # Tie-corrected Mann-Kendall test, Theil-Sen slope, Spearman
 │   └── plotting.py              # Cartopy regional maps and scaled correlation time series
-└── tests/                       # Unit tests for core src/ functions (pytest)
+├── examples/                    # Zero-data synthetic walkthrough of the PVI & trend pipeline
+│   └── demo_pvi_pipeline.py
+└── tests/                       # Unit tests + local real-data numerical equivalence checks
 ```
 
-> Exploratory iterations and oversized map-dump notebooks are kept locally in `archive/` (excluded via `.gitignore`) so the repository stays concise and linear.
+> Exploratory iterations (`archive/`) and the frozen read-only baseline (`notebooks_legacy/`) are kept locally and excluded via `.gitignore` so the public repository stays concise and linear.
 
----
+***
 
 ## Tech Stack
 
 - **Atmospheric / Geospatial:** `xarray`, `netCDF4`, `metpy`, `cartopy`, `scipy.ndimage`
 - **Data & Statistics:** `pandas`, `numpy`, `scipy.stats` (Theil–Sen, Spearman), `pymannkendall`
 - **Visualization & Publishing:** `matplotlib`, Jupyter, Quarto (GitHub Pages)
-- **Quality:** modular `src/` Python package + `pytest` unit tests
+- **Quality:** modular `src/` Python package + `pytest` unit & equivalence tests
 
----
+***
 
-## Quick Start & Reproduction
+## Quick Start & Reproducibility Scope
+
+### What runs immediately (no external data needed)
 
 ```bash
-# 1. Create environment
+# 1. Install dependencies
 conda env create -f environment.yml
 conda activate cyprus-lows-pv
-
 # Or with pip:
 pip install -r requirements.txt
 
-# 2. Verify core utilities
+# 2. Run unit tests (real-data equivalence checks auto-skip if local data are absent)
 pytest
 
-# 3. (Optional) Preview the Quarto static site locally
-quarto preview
+# 3. Run the lightweight synthetic end-to-end PVI & trend demo
+python examples/demo_pvi_pipeline.py
 ```
 
-### Data Availability
+### Full notebook reproduction (requires external data)
 
-Raw ERA5 reanalysis files (`320 K` isentropic PV and `925 hPa` geopotential height) are obtained from the [Copernicus Climate Data Store (CDS)](https://cds.climate.copernicus.eu/). Update `BASE_PATH` / `DATA_DIR` in the first configuration cell of each notebook to point to your local data directory.
+Re-running all 8 notebooks end-to-end requires local access to three input datasets that are **not bundled** in this repository:
+
+1. **ERA5 Reanalysis (open license, Copernicus CDS):** 6-hourly 320 K isentropic PV and 925 hPa geopotential height NetCDF files from the [Copernicus Climate Data Store](https://cds.climate.copernicus.eu/).
+2. **Cyprus Cyclone Center Catalog (`Centers_6hr19790101T00-20241231T18.pkl`):** 6-hourly surface cyclone tracks over the Eastern Mediterranean.
+3. **Daily Station Rainfall (`rain.pkl` — Mountain `M` and Coastal `C`):** Station-averaged precipitation series; **data-sharing permissions must be confirmed with the data provider / thesis advisor before redistributing raw station files.**
+
+Point the notebooks to your local data root via an environment variable (no code edits required):
+
+```bash
+export RESEARCH_DATA_DIR="/path/to/your/Data"
+jupyter lab
+```
