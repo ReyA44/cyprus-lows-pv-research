@@ -1,0 +1,57 @@
+project:
+  type: website
+  output-dir: _site
+  render:
+    - index.qmd
+    - THESIS_EXAM_GUIDE.md
+    - notebooks/*.ipynb
+
+execute:
+  enabled: false
+
+website:
+  title: "Cyprus Lows, PV & Rainfall (1980–2024)"
+  page-navigation: true
+  search: true
+  navbar:
+    left:
+      - text: "Overview"
+        href: index.qmd
+      - text: "Thesis Exam Guide"
+        href: THESIS_EXAM_GUIDE.md
+  sidebar:
+    style: "docked"
+    contents:
+      - text: "Overview"
+        href: index.qmd
+      - text: "Thesis Exam Study Guide"
+        href: THESIS_EXAM_GUIDE.md
+      - section: "Linear Analysis Pipeline"
+        contents:
+          - text: "01 — Slice ERA5 Fields"
+            href: notebooks/01_slice_era5.ipynb
+          - text: "02 — Detect Cyprus Lows"
+            href: notebooks/02_detect_cyprus_lows.ipynb
+          - text: "03 — Low Filtering Validation"
+            href: notebooks/03_low_filtering_validation.ipynb
+          - text: "04 — Link PV Maxima"
+            href: notebooks/04_link_pv_maxima.ipynb
+          - text: "05 — Build Low-Event Series"
+            href: notebooks/05_build_low_event_series.ipynb
+          - text: "06 — PVI Formula Development"
+            href: notebooks/06_pvi_formula_development.ipynb
+          - text: "07 — Unlinked PV Comparison"
+            href: notebooks/07_unlinked_pv_comparison.ipynb
+          - text: "08 — Rainfall Trends (Sen)"
+            href: notebooks/08_rain_trends_sen.ipynb
+
+format:
+  html:
+    theme:
+      light: cosmo
+      dark: darkly
+    toc: true
+    toc-depth: 3
+    code-fold: true
+    code-summary: "Show code"
+    html-math-method: katex

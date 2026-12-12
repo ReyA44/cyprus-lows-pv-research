@@ -1,0 +1,20 @@
+name: cyprus-lows-pv
+channels:
+  - conda-forge
+dependencies:
+  - python=3.11
+  - numpy>=1.26
+  - pandas>=2.1
+  - scipy>=1.11
+  - xarray>=2023.10
+  - netcdf4>=1.6
+  - matplotlib>=3.8
+  - cartopy>=0.22
+  - metpy>=1.6
+  - tqdm>=4.66
+  - jupyterlab>=4.0
+  - ipykernel
+  - pytest>=8.0
+  - pip
+  - pip:
+      - pymannkendall>=1.4.3

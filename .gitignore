@@ -1,0 +1,42 @@
+# Local exploratory archive, frozen legacy baseline & huge notebooks (keep out of GitHub)
+archive/
+notebooks_legacy/
+
+# Large scientific data & local outputs
+*.nc
+*.nc4
+*.grib
+*.grib2
+*.pkl
+*.pickle
+*.h5
+*.hdf5
+*.xlsx
+*.xls
+data/
+Data/
+figs_*/
+outputs_*/
+
+# Quarto & Jupyter build artifacts
+_site/
+_freeze/
+.quarto/
+.ipynb_checkpoints/
+
+# Python caches & test artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+.venv/
+venv/
+
+# OS & IDE files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
