@@ -1,6 +1,7 @@
-# Local exploratory archive, frozen legacy baseline & huge notebooks (keep out of GitHub)
+# Local exploratory archive, frozen legacy baseline & local env config (keep out of GitHub)
 archive/
 notebooks_legacy/
+.env
 
 # Large scientific data & local outputs
 *.nc
@@ -13,8 +14,9 @@ notebooks_legacy/
 *.hdf5
 *.xlsx
 *.xls
-data/
-Data/
+data/*
+Data/*
+!data/README.md
 figs_*/
 outputs_*/
 

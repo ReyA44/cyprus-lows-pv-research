@@ -3,6 +3,7 @@ project:
   output-dir: _site
   render:
     - index.qmd
+    - data/README.md
     - THESIS_EXAM_GUIDE.md
     - notebooks/*.ipynb
 
@@ -17,6 +18,8 @@ website:
     left:
       - text: "Overview"
         href: index.qmd
+      - text: "Data & Reproducibility"
+        href: data/README.md
       - text: "Thesis Exam Guide"
         href: THESIS_EXAM_GUIDE.md
   sidebar:
@@ -24,6 +27,8 @@ website:
     contents:
       - text: "Overview"
         href: index.qmd
+      - text: "Data & Reproducibility"
+        href: data/README.md
       - text: "Thesis Exam Study Guide"
         href: THESIS_EXAM_GUIDE.md
       - section: "Linear Analysis Pipeline"

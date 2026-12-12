@@ -2,6 +2,8 @@
 
 Atmospheric data-science repository investigating how **320 K isentropic Potential Vorticity (PV)** intrusions and **Cyprus Lows** relate to winter (DJF) precipitation and the **Mountain-to-Coast rainfall ratio ($R = M/C$)** across **45 winter seasons (1980–2024)** using 6-hourly ERA5 reanalysis and station rainfall records.
 
+> **Manuscript:** [`Thesis_OmryAdi.pdf`](Thesis_OmryAdi.pdf) *(under peer review)* · **Data & Reproducibility Guide:** [`data/README.md`](data/README.md) · **Zenodo Dataset DOI:** *Pending publication*
+
 ***
 
 ## Executive Summary & Key Findings
@@ -57,8 +59,11 @@ flowchart LR
 ```text
 .
 ├── README.md                    # Project overview, key results, and pipeline map
+├── Thesis_OmryAdi.pdf           # Thesis manuscript (under peer review)
 ├── THESIS_EXAM_GUIDE.md         # Defense prep: figure mapping, design rationale & Q&A notes
 ├── NOTEBOOK_INVENTORY.md        # Read-only inventory of all canonical & archived notebooks
+├── data/
+│   └── README.md                # Data provenance, Excel lineage, licenses, Zenodo & reproduction
 ├── _quarto.yml                  # Quarto website configuration for GitHub Pages
 ├── environment.yml              # Conda environment specification
 ├── requirements.txt             # Pip requirements
@@ -106,15 +111,14 @@ pytest
 python examples/demo_pvi_pipeline.py
 ```
 
-### Full notebook reproduction (requires external data)
+### Full notebook reproduction & Data Availability
 
-Re-running all 8 notebooks end-to-end requires local access to three input datasets that are **not bundled** in this repository:
+Full stage-by-stage data provenance, licensing, reproduction instructions, and Zenodo archive details are documented in **[`data/README.md`](data/README.md)**.
 
-1. **ERA5 Reanalysis (open license, Copernicus CDS):** 6-hourly 320 K isentropic PV and 925 hPa geopotential height NetCDF files from the [Copernicus Climate Data Store](https://cds.climate.copernicus.eu/).
-2. **Cyprus Cyclone Center Catalog (`Centers_6hr19790101T00-20241231T18.pkl`):** 6-hourly surface cyclone tracks over the Eastern Mediterranean.
-3. **Daily Station Rainfall (`rain.pkl` — Mountain `M` and Coastal `C`):** Station-averaged precipitation series; **data-sharing permissions must be confirmed with the data provider / thesis advisor before redistributing raw station files.**
-
-Point the notebooks to your local data root via an environment variable (no code edits required):
+- **Zenodo hosting (planned):** Canonical raw inputs, intermediate stage tables, and final analysis outputs are organized into six stage-aligned archives for Zenodo deposit (code remains on GitHub).
+- **Known limitation (NB01):** Original unsliced global DJF ERA5 NetCDF files are unavailable in the archive, so [`01_slice_era5.ipynb`](notebooks/01_slice_era5.ipynb) cannot be reproduced from archived data alone. The sliced regional `CUTpv_*.nc` and `CUTz_*.nc` files are the earliest archived ERA5 inputs, enabling full reproduction of **NB02–NB08**.
+- **Rainfall data processing (Excel → Python):** Prior to Python analysis, 113-station IMS daily rainfall records were organized and aggregated across Excel workbooks using `VLOOKUP` station-to-region mapping (`Raw_Rain1980-2024.xlsx`) and `IFERROR`/`ROUND` station-weighted regional averages (`rain+equations.xlsx`), then exported to `rain.xlsx` / `rain.pkl` / `rain_daily_197912-202402.csv` (see [`data/README.md`](data/README.md#4-excel-rainfall-processing-lineage-verified) for exact lineage and verified processing boundaries).
+- **Path configuration:** Copy `.env.example` to `.env` (gitignored) or export `RESEARCH_DATA_DIR`:
 
 ```bash
 export RESEARCH_DATA_DIR="/path/to/your/Data"

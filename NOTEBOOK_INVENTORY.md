@@ -1,7 +1,7 @@
 # Complete Research Notebook Inventory (Read-Only Reference Snapshot)
 
 > **Snapshot date:** 2026-12-12  
-> **Scope:** All **19 Jupyter notebooks** (8 canonical + 11 archived) and **1 standalone diagnostic script** originally located under `/Users/admin/Public/research/Codes/Notebooks/`.  
+> **Scope:** All **19 Jupyter notebooks** (8 canonical + 11 archived) and **1 standalone diagnostic script** originally located under `Codes/Notebooks/`.  
 > **Baseline lock:** Untouched pre-edit copies of the 8 canonical notebooks are frozen read-only (`-r--r--r--`) in `notebooks_legacy/`; cleaned/refactored copies live in `notebooks/` so results can always be cross-checked against `notebooks_legacy/`.
 
 ***
