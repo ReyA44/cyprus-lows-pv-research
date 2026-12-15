@@ -1,22 +1,33 @@
-# Cyprus Lows, Upper-Level Potential Vorticity & Orographic Rainfall Trends (1980–2024)
+# M.Sc. Research in Code — Cyprus Lows, Potential Vorticity & Rainfall Distribution (1980–2024)
 
 [![Dataset DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25128382.svg)](https://doi.org/10.5281/zenodo.25128382)
 
-Atmospheric data-science repository investigating how **320 K isentropic Potential Vorticity (PV)** intrusions and **Cyprus Lows** relate to winter (DJF) precipitation and the **Mountain-to-Coast rainfall ratio ($R = M/C$)** across **45 winter seasons (1980–2024)** using 6-hourly ERA5 reanalysis and station rainfall records.
+This repository presents the algorithms and computational methodologies developed during my M.Sc. research in Geophysics at Tel Aviv University, translating complex physical concepts into quantitative analysis. The original research algorithms were developed independently, prior to my adoption of AI-based coding tools, and subsequently refactored, organized, documented and validated using multiple AI-assisted development tools.
 
-> **Manuscript:** [`Thesis_OmryAdi.pdf`](Thesis_OmryAdi.pdf) *(under peer review)* · **Data & Reproducibility:** [`data/README.md`](data/README.md) · **Migration Validation:** [`docs/migration-validation.md`](docs/migration-validation.md) · **Zenodo Dataset DOI:** [10.5281/zenodo.25128382](https://doi.org/10.5281/zenodo.25128382)
+The repository is intended to facilitate scientific scrutiny and reproducibility, demonstrate my capabilities in algorithm development, scientific programming and quantitative research, and provide a structured record of the research methodology.
+
+The research investigates how upper-level potential vorticity (PV) anomalies can be used to characterize Cyprus Lows, quantify the contribution of their polar source, and examine its relationship with winter precipitation distribution in Israel across 45 winter seasons (1979/80–2023/24) using 6-hourly ERA5 reanalysis and station rainfall records.
+
+> **Manuscript:** [Thesis_OmryAdi.pdf](Thesis_OmryAdi.pdf) *(under review)* · **Data & Reproducibility:** [data/README.md](data/README.md) · **Migration Validation:** [docs/migration-validation.md](docs/migration-validation.md) · **Zenodo Dataset DOI:** [10.5281/zenodo.25128382](https://doi.org/10.5281/zenodo.25128382)
+
+<!-- TODO: Add links to the dedicated scientific and professional project presentations once the Quarto website is ready. -->
+
+<!-- Algorithm illustration: insert the selected actual research map at assets/pv_detection_example.png once supplied. Suggested Markdown: ![PV anomaly detection and association with a Cyprus Low](assets/pv_detection_example.png) -->
+
+*Planned algorithm illustration: a 320 K PV map showing the Cyprus Low center, search domain, candidate local PV maxima and the selected maximum. The figure will illustrate how the algorithm converts a continuous atmospheric field into quantitative anomaly characteristics.*
 
 ***
 
 ## Executive Summary & Key Findings
 
-- **Study Domain & Period:** 45 DJF winters (1980–2024), 6-hourly ERA5 320 K PV & 925 hPa geopotential height ($0^\circ\text{–}50^\circ\text{E}$, $25^\circ\text{–}60^\circ\text{N}$), paired with daily Mountain ($M$) and Coastal ($C$) precipitation ($n = 2{,}724$ DJF days).
-- **Precipitation Baseline (§4.4):** Neither daily nor seasonal $M$, $C$, or $R = M/C$ shows a statistically significant monotonic trend over 1980–2024 (Mann–Kendall $p = 0.525$ for $M$, $p = 0.221$ for $C$, $p = 0.162$ for $R$; Sen slope for $R = -0.00187\text{ season}^{-1}$).
-- **Hydrological Validation of Vorticity Filtering:** Filtering Cyprus Low candidates by 3×3 spatial-average geostrophic vorticity ($\text{vor}_{3\times 3} \ge 1.75$) removes **21.4%** of raw low days ($3{,}595 \to 2{,}824$; $79.9 \to 62.8$ days/season) while removing only **1.8% of Mountain** and **1.9% of Coastal** rainfall—confirming weak lows contribute negligibly to winter rain.
-- **Potential Vorticity Index (`PVI-NORTH`):** Across 6,553 PV-linked low timesteps, a parsimonious normalized index combining PV intensity ($I$) and direct northness ($N$),
-  $$\text{PVI} = I^{x_1} \cdot N^{x_2},$$
-  yields significant seasonal rank correlation with $R = M/C$ at both 06 UTC (`T06`, $x_1 = 1.00, x_2 = 5.50$: Spearman $\rho = 0.343$, $p = 0.021$) and 00 UTC (`T00`, $x_1 = 1.25, x_2 = 7.25$: $\rho = 0.336$, $p = 0.024$), outperforming intensity-only and sharpness-augmented formulas.
-- **Fixed-Parameter Transfer to Unlinked PV & Trends:** Applying the fixed `PVI-NORTH` exponents ($x_1=1.00, x_2=5.50$, `T06`, without refitting) to unlinked max-PV maxima (with dataset-specific normalization per search box) confirms that a **focused percentile box (`q15–q85`)** outperforms the broad regional domain ($\rho = 0.360, p = 0.015$ vs. $\rho = 0.233, p = 0.123$ at $\text{PV} \ge 0$). Within `focused_q15_q85`, strong PV events ($\ge 4\text{ PVU}$) exhibit a significant declining trend in both active days ($-3.97\%\text{/decade}$, MK $p = 0.011$) and 6-hourly maps ($-3.86\%\text{/decade}$, MK $p = 0.048$).
+- **Data Integration & Processing:** Developed Python and Excel workflows integrating 45 DJF winters of six-hourly ERA5 reanalysis (320 K PV and 925 hPa geopotential height) with daily precipitation measurements from 113 Israel Meteorological Service stations. Processing includes multidimensional data extraction, spatial filtering, temporal alignment, aggregation and validation.
+- **Physics-Based Algorithm Development:** Developed a targeted methodology for detecting and characterizing upper-level PV anomalies associated with significant Cyprus Lows, using a single isentropic PV surface (320 K), rather than multiple isentropic levels as in some contemporary approaches. A suitable PV maximum was identified at approximately 90% of the sampling times (6,553 of 7,320), and in approximately 93% of cases the selected maximum was also the strongest candidate.
+- **Hydrological Validation:** Filtering Cyprus Low candidates by mean geostrophic relative vorticity at 925 hPa (threshold $1.75 \times 10^{-5}\,\mathrm{s}^{-1}$) removed 21.4% of low days while excluding only about 1.8% of mountain and 1.9% of coastal precipitation, supporting the selection of significant lows.
+- **Quantitative Index Development & Optimization:** Developed and compared empirical indices combining PV intensity, sharpness and location. Systematic parameter searches, sensitivity analysis and diagnostic visualizations were used to investigate their mathematical behavior and physical interpretation.
+- **Relationship with Precipitation:** PV intensity alone showed a weak relationship with the mountain-to-coast precipitation ratio ($R=M/C$). Incorporating location improved the correlation, with relative latitude emerging as the dominant spatial characteristic. The selected PVI combines relative intensity ($I$) and relative latitude ($N$), $\mathrm{PVI}=I^{x_1}N^{x_2}$, achieving a Spearman correlation of $\rho=0.34$ in the development sample. The analysis day was aligned with precipitation measurements beginning at 06 UTC.
+- **Targeted Spatial Sampling:** Used the spatial distribution of cyclone-associated PV maxima to define a focused search domain without requiring cyclone detection. Applying the selected PVI yielded a significant correlation ($\rho=0.36$, $p=0.015$), compared with a nonsignificant $\rho=0.23$ in the broad-domain baseline.
+- **Statistical Analysis & Long-Term Trends:** Applied Mann–Kendall tests and Sen's slope. In the focused domain, the frequency of days with strong PV maxima ($\geq 4$ PVU) declined significantly by approximately 4% per decade, at one of the thresholds examined. No significant trend was found in the frequency of significant Cyprus Lows or in precipitation amounts. The mountain-to-coast precipitation ratio showed a nonsignificant downward tendency. The decline in strong PV maxima may indicate changing cyclone characteristics and polar-source contribution, but requires further validation.
+- **Critical Evaluation & Reproducibility:** Examined methodological limitations, parameter sensitivity and in-sample selection bias. Documented data lineage, assumptions and migration-validation checks to support transparent examination of the research and its computational implementation.
 
 ***
 
